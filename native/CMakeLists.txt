@@ -48,6 +48,8 @@ target_sources(SONIVEXPlugin
     PRIVATE
         Source/PluginProcessor.cpp
         Source/PluginProcessor.h
+        Source/PluginEditor.cpp
+        Source/PluginEditor.h
 )
 
 target_compile_definitions(SONIVEXPlugin
