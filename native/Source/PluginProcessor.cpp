@@ -60,7 +60,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout SonivexAudioProcessor::creat
 }
 
 const juce::String SonivexAudioProcessor::getName() const { return "SONIVEX"; }
-bool SonivexAudioProcessor::acceptsMidi() const { return true; }
+bool SonivexAudioProcessor::acceptsMidi() const { return false; }
 bool SonivexAudioProcessor::producesMidi() const { return false; }
 bool SonivexAudioProcessor::isMidiEffect() const { return false; }
 double SonivexAudioProcessor::getTailLengthSeconds() const { return 2.5; }
@@ -136,6 +136,7 @@ void SonivexAudioProcessor::processBlock(juce::AudioBuffer<float>& audio, juce::
     const auto feedback = juce::jlimit(0.0f, 0.90f, load(state, "delayFeedback") * 0.01f);
     const auto requestedDelay = static_cast<std::size_t>(currentSampleRate * load(state, "delayMs") * 0.001f);
     const auto reverbOn = load(state, "reverbOn") > 0.5f;
+    const auto clipperEnabled = load(state, "clipperOn") > 0.5f;
     const auto reverbMix = reverbOn ? juce::jlimit(0.0f, 1.0f, load(state, "reverbMix") * 0.01f) : 0.0f;
     const auto room = juce::jlimit(0.0f, 1.0f, load(state, "reverbRoom") * 0.01f);
     juce::Reverb::Parameters reverbParameters;
@@ -210,7 +211,7 @@ void SonivexAudioProcessor::processBlock(juce::AudioBuffer<float>& audio, juce::
                 delayBuffers[static_cast<std::size_t>(channel)][delayWriteIndex] = x;
             }
 
-            if (load(state, "clipperOn") > 0.5f)
+            if (clipperEnabled)
                 x = 0.98f * std::tanh(x / 0.98f);
 
             audio.setSample(channel, i, x);

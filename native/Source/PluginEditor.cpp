@@ -30,6 +30,17 @@ SonivexAudioProcessorEditor::SonivexAudioProcessorEditor(SonivexAudioProcessor& 
     addControl("delayFeedback", "Feedback %");
     addControl("delayMs", "Tempo ms");
 
+    const std::array<const char*, 6> switchIds{ "eqOn", "gateOn", "compressorOn", "clipperOn", "reverbOn", "delayOn" };
+    const std::array<const char*, 6> switchLabels{ "EQ", "Gate", "Compressor", "Soft clip", "Reverb", "Delay" };
+    for (std::size_t i = 0; i < switches.size(); ++i)
+    {
+        switches[i] = std::make_unique<juce::ToggleButton>(switchLabels[i]);
+        switches[i]->setColour(juce::ToggleButton::textColourId, pale);
+        switches[i]->setColour(juce::ToggleButton::tickColourId, orange);
+        switchAttachments[i] = std::make_unique<ButtonAttachment>(processor.state, switchIds[i], *switches[i]);
+        addAndMakeVisible(*switches[i]);
+    }
+
     auto styleButton = [](juce::TextButton& button)
     {
         button.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff251208));
@@ -180,7 +191,7 @@ void SonivexAudioProcessorEditor::paint(juce::Graphics& g)
     drawCard(g, { 16.0f + (cardWidth + cardGap) * 2.0f, y1, cardWidth, cardHeight }, "Vocal FX • Drive + ganho");
     drawCard(g, { 16.0f + (cardWidth + cardGap) * 3.0f, y1, cardWidth, cardHeight }, "Ambiência • Reverb + Delay");
 
-    auto plot = juce::Rectangle<float>(30.0f, 140.0f, cardWidth - 28.0f, 66.0f);
+    auto plot = juce::Rectangle<float>(30.0f, 154.0f, cardWidth - 28.0f, 52.0f);
     g.setColour(juce::Colour(0xff090807));
     g.fillRoundedRectangle(plot, 5.0f);
     g.setColour(juce::Colour(0x55a8876b));
@@ -196,21 +207,6 @@ void SonivexAudioProcessorEditor::paint(juce::Graphics& g)
     curve.quadraticTo(plot.getX() + plot.getWidth() * 0.75f, plot.getCentreY() - dbHigh * 2.0f, plot.getRight(), plot.getCentreY() - dbHigh * 2.0f);
     g.setColour(orange);
     g.strokePath(curve, juce::PathStrokeType(2.5f));
-
-    const auto gateOn = processor.state.getRawParameterValue("gateOn")->load() > 0.5f;
-    const auto compOn = processor.state.getRawParameterValue("compressorOn")->load() > 0.5f;
-    const auto revOn = processor.state.getRawParameterValue("reverbOn")->load() > 0.5f;
-    const auto delayOn = processor.state.getRawParameterValue("delayOn")->load() > 0.5f;
-    auto statusY = 220;
-    for (const auto& item : { std::pair<juce::String,bool>{"Noise Gate",gateOn}, {"Compressor",compOn}, {"Reverb",revOn}, {"Delay",delayOn} })
-    {
-        const auto idx = item.first == "Noise Gate" ? 3 : item.first == "Compressor" ? 4 : item.first == "Reverb" ? 9 : 10;
-        g.setColour(item.second ? gold : muted);
-        g.setFont(13.0f);
-        g.drawText(item.first + (item.second ? "  •  ON" : "  •  OFF"), static_cast<int>(30.0f + (cardWidth + cardGap) * (idx == 3 ? 1 : idx == 4 ? 1 : 3)), statusY, 160, 18, juce::Justification::centredLeft);
-        statusY += 24;
-        if (statusY > 290) statusY = 220;
-    }
 
     const auto y2 = 368.0f;
     const auto operatorWidth = w - 356.0f;
@@ -238,6 +234,18 @@ void SonivexAudioProcessorEditor::resized()
     const auto cardGap = 10;
     const auto cardWidth = (w - 42 - cardGap * 3) / 4;
     const auto sliderY = 210;
+    const auto toggleY = 122;
+    const auto putSwitch = [this](std::size_t i, int x, int y, int width)
+    {
+        if (i < switches.size()) switches[i]->setBounds(x, y, width, 24);
+    };
+    putSwitch(0, 28, toggleY, 82);
+    putSwitch(1, 16 + cardWidth + 18, toggleY, 90);
+    putSwitch(2, 16 + cardWidth + 108, toggleY, 120);
+    putSwitch(3, 16 + (cardWidth + cardGap) * 2 + 18, toggleY, 118);
+    const auto fxX = 16 + (cardWidth + cardGap) * 3 + 16;
+    putSwitch(4, fxX, toggleY, 105);
+    putSwitch(5, fxX + 112, toggleY, 95);
     const auto sliderH = 130;
     const auto put = [this](std::size_t i, int x, int y, int width, int height)
     {
@@ -251,12 +259,11 @@ void SonivexAudioProcessorEditor::resized()
     put(6, 16 + (cardWidth + cardGap) * 2 + 18, sliderY, knobWidth, sliderH);
     put(7, 16 + (cardWidth + cardGap) * 2 + 18 + knobWidth, sliderY, knobWidth, sliderH);
     put(8, 16 + (cardWidth + cardGap) * 2 + 18 + knobWidth * 2, sliderY, knobWidth, sliderH);
-    const auto fxX = 16 + (cardWidth + cardGap) * 3 + 16;
     const auto fxW = juce::jmax(68, (cardWidth - 20) / 2);
-    put(9, fxX, 145, fxW, 100);
-    put(10, fxX + fxW, 145, fxW, 100);
-    put(11, fxX, 245, fxW, 100);
-    put(12, fxX + fxW, 245, fxW, 100);
+    put(9, fxX, 166, fxW, 88);
+    put(10, fxX + fxW, 166, fxW, 88);
+    put(11, fxX, 256, fxW, 88);
+    put(12, fxX + fxW, 256, fxW, 88);
 
     const auto operatorWidth = w - 356;
     command.setBounds(34, 444, operatorWidth - 55, 32);
@@ -321,11 +328,17 @@ void SonivexAudioProcessorEditor::submitCommand()
     {
         auto digits = juce::String{};
         bool started = false;
-        for (auto c : lower)
+        for (int i = 0; i < lower.length(); ++i)
         {
+            const auto c = lower[i];
             if (juce::CharacterFunctions::isDigit(c) || c == '.' || c == ',')
             {
                 digits += c == ',' ? '.' : c;
+                started = true;
+            }
+            else if (!started && (c == '-' || c == '+') && i + 1 < lower.length() && juce::CharacterFunctions::isDigit(lower[i + 1]))
+            {
+                digits += c;
                 started = true;
             }
             else if (started) break;
@@ -333,7 +346,7 @@ void SonivexAudioProcessorEditor::submitCommand()
         return digits.isNotEmpty() ? digits.getFloatValue() : fallback;
     };
 
-    if (lower.contains("autotune") || lower.contains("afina") || lower.contains("melodia") || lower.contains("melody") || lower.contains("harmon") || lower.contains("ad-lib") || lower.contains("adlib"))
+    if (lower.contains("autotune") || lower.contains("afina") || lower.contains("melodia") || lower.contains("melody") || lower.contains("harmon") || ((lower.contains("ad-lib") || lower.contains("adlib")) && !lower.contains("reverb") && !lower.contains("delay")))
     {
         status = "Sem alteração: AutoTune, geração de melodias, harmonias e criação de ad-libs ainda não estão implementados.";
     }
@@ -342,6 +355,7 @@ void SonivexAudioProcessorEditor::submitCommand()
         add("lowGain", "Graves", 2.0f); add("midGain", "Médios", -1.0f); add("highGain", "Agudos", 1.0f);
         add("compThreshold", "Comp dB", -20.0f); add("compRatio", "Ratio", 4.0f);
         add("saturation", "Saturação %", 18.0f); add("reverbMix", "Reverb %", 18.0f); add("delayMix", "Delay %", 12.0f);
+        add("compressorOn", "Compressor ligado", 1.0f); add("reverbOn", "Reverb ligado", 1.0f); add("delayOn", "Delay ligado", 1.0f);
         status = "Prévia de cadeia trap melódica genérica — inspirada apenas no gênero, não é preset oficial nem reproduz o artista.";
     }
     else
@@ -368,6 +382,8 @@ void SonivexAudioProcessorEditor::submitCommand()
             add("gateOn", "Gate ligado", 1.0f);
             if (text.containsChar('-')) add("gateThreshold", "Gate dB", parsePercent(-55.0f));
         }
+        if (lower.contains("clipper") || lower.contains("soft clip") || lower.contains("limitador"))
+            add("clipperOn", "Soft clip ligado", 1.0f);
         if (lower.contains("compress"))
         {
             add("compressorOn", "Compressor ligado", 1.0f);
@@ -377,6 +393,8 @@ void SonivexAudioProcessorEditor::submitCommand()
         if (lower.contains("saída") || lower.contains("saida")) add("outputGain", "Saída dB", parsePercent(-1.0f));
         if (pending.empty()) status = "Sem alteração: não reconheci um controle disponível. Nada foi executado.";
         else status = "Prévia de " + juce::String(static_cast<int>(pending.size())) + " parâmetro(s). Nenhum muda até Aplicar prévia.";
+        if ((lower.contains("ad-lib") || lower.contains("adlib")) && (lower.contains("reverb") || lower.contains("delay")) && !pending.empty())
+            status = "Prévia dos efeitos para um ad-lib. O plugin não grava nem gera voz/ad-lib nesta etapa.";
     }
 
     if (!pending.empty())

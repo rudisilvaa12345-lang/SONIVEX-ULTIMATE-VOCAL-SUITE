@@ -4,6 +4,8 @@ Native Windows/FL Studio VST3 development in C++ with JUCE. This repository is t
 
 ## Current status
 
-**Development foundation only.** No finished AutoTune, vocal effects rack, preset/ad-lib library, command operator, melody generator, production UI, license-panel integration, or distributable VST3 is claimed. The current processor source is a transparent pass-through shell and has not been compiled or tested in Windows or FL Studio.
+**Incremental native development build; not a finished product.** The source now contains host-automatable EQ, noise gate, compressor, saturation, feedback delay, reverb and soft clipping, saved DAW state, peak meters, and a local command operator with preview/apply/undo for supported controls. These changes have not yet been compiled in this environment, and the operator is a deterministic local parser—not an AI service.
 
-See [`native/README.md`](native/README.md) for the build scaffold and [`native/docs/STATUS-AND-VALIDATION.md`](native/docs/STATUS-AND-VALIDATION.md) for blockers and pending test matrix. Do not distribute the current shell as the SONIVEX product.
+AutoTune pitch correction, the artist/preset library, vocal/ad-lib generation, harmonies, melody generation/export, the requested exact visual reproduction and mascot, and the external licensing-panel connection remain unimplemented. No Windows VST3, installer, FL Studio validation, or production-ready result is claimed.
+
+See [native/README.md](native/README.md) and [native/docs/STATUS-AND-VALIDATION.md](native/docs/STATUS-AND-VALIDATION.md) for the exact implemented scope, blockers, and pending tests.

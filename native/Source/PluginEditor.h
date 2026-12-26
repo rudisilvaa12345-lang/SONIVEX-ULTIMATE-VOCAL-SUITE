@@ -15,6 +15,7 @@ public:
 
 private:
     using Attachment = juce::AudioProcessorValueTreeState::SliderAttachment;
+    using ButtonAttachment = juce::AudioProcessorValueTreeState::ButtonAttachment;
     struct Control
     {
         juce::String id;
@@ -26,6 +27,8 @@ private:
 
     SonivexAudioProcessor& processor;
     std::vector<std::unique_ptr<Control>> controls;
+    std::array<std::unique_ptr<juce::ToggleButton>, 6> switches;
+    std::array<std::unique_ptr<ButtonAttachment>, 6> switchAttachments;
     juce::TextEditor command;
     juce::TextEditor history;
     juce::Label previewLabel;

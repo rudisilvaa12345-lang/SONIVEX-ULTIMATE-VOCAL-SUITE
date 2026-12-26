@@ -10,5 +10,5 @@ cmake -S $nativeDir -B $buildDir `
 cmake --build $buildDir --config Release --target SONIVEXPlugin_VST3
 
 Write-Host ''
-Write-Host 'Native shell build finished. This is only a transparent pass-through shell, not the SONIVEX product.'
-Write-Host 'Inspect the build output before installing; no FL Studio validation is performed by this script.'
+Write-Host 'VST3 target compiled. This does not establish FL Studio compatibility, audio quality, or production readiness.'
+Write-Host 'Run the Windows/FL Studio validation matrix in native/docs/STATUS-AND-VALIDATION.md before distribution.'

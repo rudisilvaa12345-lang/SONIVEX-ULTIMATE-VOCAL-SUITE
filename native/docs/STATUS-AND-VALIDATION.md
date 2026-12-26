@@ -2,35 +2,33 @@
 
 ## Current state (2026-12-26)
 
-**Not a completed plugin. No VST3 has been compiled or tested.** The repository had no SONIVEX app/source, native C++ code, licensing service implementation, or license API contract. It has Zite workspace scaffolding, shared web components, and npm dependencies for the web workspace. Those files are not native audio dependencies.
+**Source increment published; compilation has not been verified.** `main` now has a parameterized native processor, a deterministic mix chain, host state serialization, peak meters, and a JUCE editor with command preview/apply/undo. The existing reference image is unchanged. A backup branch `backup/pre-sonivex-core-2026-12-26` preserves the pre-increment commit `e5e2b16c04e538487bcc6e0a8aa025bdc64959f1`. The implementation commit is `ec20a665f64d5fa90c5ccb8e361133481ed6b701`; a follow-up commit updates the controls and validation record.
 
-The added `native/` folder is a foundation only. Its processor is an empty transparent audio/MIDI shell with no editor, parameters, audio correction, effects, presets, operator, license checks, melody generator, or export. It must not be described as production-ready, installed as a useful plugin, or used to claim any requested feature passed testing.
+The source-level mix processors are EQ (three one-pole split bands), gate, compressor, saturator, feedback delay, JUCE reverb, output gain and soft clipper. These algorithms are not yet validated for sound quality, dynamics behavior, automation edge cases, CPU, latency, or host stability. The operator is a local phrase matcher, not an AI model; it can preview/apply/undo only the implemented parameters.
 
-## External dependencies and missing inputs
+## Still missing
 
-- **Windows build/test host:** a Windows x64 machine with Visual Studio 2022 C++ workload and CMake is required. This Zite workspace cannot produce or validate the Windows VST3 binary or run FL Studio.
-- **GitHub repository:** the requested public project repository is `https://github.com/rudisilvaa12345-lang/SONIVEX-ULTIMATE-VOCAL-SUITE`. It is separate from the Zite-managed Git `origin` (`https://zite.code.storage/zite-proj-965558-eccf1a3bd1f275de.git`); do not replace or redirect the Zite origin.
-- **Licensing:** there is no existing panel implementation or API contract in these files. The connected GitHub account does not establish a license-panel endpoint. Do not create an alternative licensing/authentication system. Obtain the existing panel's documented login, validation, revocation, session, and token contract before integrating.
-- **Visual mascot:** the supplied full-screen image is a reference, but the repository contains no separate high-resolution/layered mascot asset. Exact character reproduction cannot be guaranteed from the small embedded robot in the screenshot alone.
-- **Piano/sample content:** no instrument samples or redistribution permissions are present. Do not bundle commercial recordings or unauthorized voice samples.
-- **JUCE terms:** JUCE is pinned to upstream tag 8.0.6 in the native CMake project and fetched only at native configure time. Review the applicable JUCE licensing requirements before distribution.
+- **AutoTune:** no pitch detector, note tracking, scale correction, retune, flex, humanize, or formant DSP.
+- **Mixing Studio:** no de-esser, multiband, exciter, chorus, flanger, phaser, stereo width, doubler, pitch shifter, or dedicated vocal enhancer.
+- **Melody Generator:** no instrument/samples, generation, note editor, harmony/arpeggio/bass creation, MIDI or WAV export.
+- **Presets/ad-libs:** no expandable library, audio previews, favorites, or generated/recorded ad-lib content. The local operator's genre-inspired example is not official and is not an artist voice/preset.
+- **Robot/interface:** the current editor is dark/amber and organized around implemented mix panels, but does not reproduce the screenshot pixel-for-pixel and has no embedded mascot artwork. The supplied reference image remains preserved in `Assets/Reference/`.
+- **Licensing:** no existing panel API contract, Gmail login contract, or validation/revocation contract is present in the repository. No replacement authentication or licensing system has been created.
+- **Distribution:** no Windows VST3 binary or installer exists. JUCE licensing must be reviewed for the intended distribution.
 
-## Required test matrix — all pending
+## Environment and tests
 
-| Area | Acceptance check | Current result |
+| Check | Result | Evidence / next step |
 |---|---|---|
-| Windows compilation | Release x64 VST3 builds reproducibly with pinned JUCE and clean checkout | NOT RUN |
-| FL Studio discovery | Install to standard VST3 path, rescan, load, reopen project | NOT RUN |
-| Host audio | Mono/stereo routing, transport, sample rates, variable buffers, no clicks/crashes | NOT RUN |
-| Login | Gmail + password works through the existing panel's real contract | BLOCKED: contract unavailable |
-| License/revocation | Active access works; revoked buyer loses access on required next validation | BLOCKED: contract unavailable |
-| AutoTune | Tracking accuracy, retune/humanize/flex/formant behavior, latency and vocal A/B | NOT IMPLEMENTED |
-| Mixing Studio | Each processor changes audio, stable reordering, bypass, saved state, CPU | NOT IMPLEMENTED |
-| Presets/ad-libs | Distinct parameter snapshots, search/favorite/edit/duplicate/apply | NOT IMPLEMENTED |
-| Robot/operator | Portuguese intent tests only trigger implemented actions; preview/apply/undo verified | NOT IMPLEMENTED |
-| Melody generator | Key/scale correctness, three distinct seeded variations, note editing/playback | NOT IMPLEMENTED |
-| MIDI/WAV export | Import MIDI into FL Studio; WAV length/sample-rate/level verified | NOT IMPLEMENTED |
-| Performance | CPU measured under fixed session, no unbounded allocations, glitches or host instability | NOT RUN |
-| UI/mascot | Reference comparison at practical plugin sizes; exact mascot asset and rights verified | BLOCKED: source asset unavailable |
+| Repository backup | PASS | Backup branch points to original `e5e2b16c04e538487bcc6e0a8aa025bdc64959f1`. |
+| Static source review | PARTIAL | Source/CMake and declared feature boundaries reviewed; this is not a compiler test. |
+| Linux CMake/JUCE compile | BLOCKED | Attempted from downloaded `main`; `cmake` and `c++` are unavailable in the execution environment. |
+| Windows x64 VST3 build | NOT RUN | Requires Windows x64, Visual Studio 2022 C++ tools and CMake. |
+| FL Studio discovery/load/project reopen | NOT RUN | Requires a compiled VST3 on Windows and a licensed host. |
+| DSP listening/accuracy/latency/CPU | NOT RUN | Mix-chain code exists; objective and listening tests remain mandatory. |
+| Operator phrase/action/undo tests | NOT RUN | Deterministic local parser exists; needs executable UI verification. |
+| AutoTune, melody, MIDI/WAV | NOT IMPLEMENTED | No pass claim. |
+| Existing license panel auth/revocation | BLOCKED | API/SDK contract not present. |
+| Exact reference/mascot match | NOT IMPLEMENTED | Screenshot preserved; no separately usable mascot source asset. |
 
-No result may be changed to PASS without recorded test environment, version/build artifact, steps, and observed outcome.
+Do not advertise the current source as a finished plugin. A PASS requires the build artifact/version, test environment, steps, and observed result.
