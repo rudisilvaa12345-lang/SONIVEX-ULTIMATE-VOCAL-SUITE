@@ -1,5 +1,3 @@
-# Reference assets
+# SONIVEX reference art
 
-The visual reference is the SONIVEX screenshot supplied in the conversation. Keep the original image intact as a design reference; do not use it as a substitute for actual plugin controls or audio processing.
-
-No separate source-quality robot/mascot artwork was present in the repository at inspection time. Exact mascot reproduction requires the owner-provided original image/layers or other authorized source asset. Do not replace it with a generic or generated robot.
+The original interface image remains unchanged in this directory. The native JUCE build embeds sonivex-ui-reference.jpg with juce_add_binary_data; PluginEditor extracts the robot crop from this exact image for the operator panel. The crop is not a substitute character. Its rendered appearance and the full UI still require screenshot review in the compiled Windows plugin.

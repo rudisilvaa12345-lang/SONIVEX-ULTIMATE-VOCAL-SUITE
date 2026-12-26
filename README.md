@@ -1,11 +1,9 @@
 # SONIVEX — Ultimate Vocal Suite
 
-Native Windows/FL Studio VST3 development in C++ with JUCE. This repository is the SONIVEX project—not the Virtual Studio project.
+Native Windows/FL Studio VST3 development in C++ with JUCE. This is the existing SONIVEX repository, separate from Virtual Studio.
 
 ## Current status
 
-**Incremental native development build; not a finished product.** The source now contains host-automatable EQ, noise gate, compressor, saturation, feedback delay, reverb and soft clipping, saved DAW state, peak meters, and a local command operator with preview/apply/undo for supported controls. These changes have not yet been compiled in this environment, and the operator is a deterministic local parser—not an AI service.
+The repository contains a native audio-mixing source increment and a reference-led JUCE interface with module navigation, a command operator and the robot crop embedded from native/Assets/Reference/. Implemented mixing controls remain attached to processor parameters. Modules not implemented are explicitly marked instead of being presented as working.
 
-AutoTune pitch correction, the artist/preset library, vocal/ad-lib generation, harmonies, melody generation/export, the requested exact visual reproduction and mascot, and the external licensing-panel connection remain unimplemented. No Windows VST3, installer, FL Studio validation, or production-ready result is claimed.
-
-See [native/README.md](native/README.md) and [native/docs/STATUS-AND-VALIDATION.md](native/docs/STATUS-AND-VALIDATION.md) for the exact implemented scope, blockers, and pending tests.
+This source revision has not been compiled or opened in FL Studio. There is no Windows VST3 or installer here. AutoTune, generated Ad-libs, Harmonizer, Melody Generator/MIDI/WAV, the full preset library and integration to the existing external licensing panel remain pending. See native/docs/STATUS-AND-VALIDATION.md before treating anything as ready for distribution.
