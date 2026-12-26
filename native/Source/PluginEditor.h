@@ -25,10 +25,7 @@ private:
     enum class OperatorState { idle, previewReady, applied, undone, rejected };
     struct Control { juce::String id, label; std::unique_ptr<juce::Slider> slider; std::unique_ptr<SliderAttachment> attachment; };
     struct PendingChange { juce::String id, label; float before, after; };
-    struct Layout
-    {
-        juce::Rectangle<int> left, upper, lower, eq, dynamics, gain, effects, operatorPanel;
-    };
+    struct Layout { juce::Rectangle<int> left, upper, lower, eq, dynamics, gain, effects, operatorPanel; };
     SonivexAudioProcessor& processor;
     std::vector<std::unique_ptr<Control>> controls;
     std::array<std::unique_ptr<juce::ToggleButton>, 6> switches;
