@@ -1,0 +1,12 @@
+# Native CMake/JUCE build outputs
+build/
+cmake-build-*/
+CMakeUserPresets.json
+.vs/
+
+# Generated plugin/binary artifacts
+*.vst3/
+*.dll
+*.pdb
+*.ilk
+*.obj
