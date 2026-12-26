@@ -85,6 +85,7 @@ void SonivexAudioProcessor::prepareToPlay(double sampleRate, int maximumExpected
     upperState.fill(0.0f);
     inputPeak.store(0.0f, std::memory_order_relaxed);
     outputPeak.store(0.0f, std::memory_order_relaxed);
+    reverb.setSampleRate(currentSampleRate);
     reverb.reset();
 }
 
