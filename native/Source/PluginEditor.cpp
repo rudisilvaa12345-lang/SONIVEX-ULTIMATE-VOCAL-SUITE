@@ -60,7 +60,7 @@ void SonivexLookAndFeel::drawToggleButton(juce::Graphics& g,juce::ToggleButton& 
 
 SonivexAudioProcessorEditor::SonivexAudioProcessorEditor(SonivexAudioProcessor& p):juce::AudioProcessorEditor(&p),processor(p)
 {
-    setLookAndFeel(&sonivexLookAndFeel());setSize(1420,820);setResizable(true,true);setResizeLimits(1160,740,1920,1080);
+    setLookAndFeel(&sonivexLookAndFeel());
     int imageBytes=0;
     if(SONIVEXReference::namedResourceListSize>0){const auto* data=SONIVEXReference::getNamedResource(SONIVEXReference::namedResourceList[0],imageBytes);if(data!=nullptr&&imageBytes>0){const auto source=juce::ImageFileFormat::loadFrom(data,static_cast<std::size_t>(imageBytes));if(source.isValid()){const auto crop=juce::Rectangle<int>(235,920,130,150).getIntersection(juce::Rectangle<int>(0,0,source.getWidth(),source.getHeight()));if(!crop.isEmpty())robotMascot=source.getClippedImage(crop);}}}
     addControl("lowGain","Graves dB");addControl("midGain","Médios dB");addControl("highGain","Agudos dB");addControl("gateThreshold","Gate dB");addControl("compThreshold","Threshold dB");addControl("compRatio","Ratio:1");
@@ -80,7 +80,7 @@ SonivexAudioProcessorEditor::SonivexAudioProcessorEditor(SonivexAudioProcessor& 
     applyButton.onClick=[this]{if(pending.empty())return;for(const auto& c:pending)setValue(c.id,c.after);lastApplied=pending;log("APLICADO • "+status);pending.clear();operatorState=OperatorState::applied;status="Aplicado aos parâmetros reais. Desfazer restaura valores anteriores.";operationResult.setColour(juce::TextEditor::textColourId,amber);operationResult.setText(status,false);activityLabel.setText("APLICADO",juce::dontSendNotification);applyButton.setEnabled(false);undoButton.setEnabled(true);repaint();};
     undoButton.onClick=[this]{if(lastApplied.empty())return;for(const auto& c:lastApplied)setValue(c.id,c.before);lastApplied.clear();operatorState=OperatorState::undone;status="Desfeito • valores anteriores restaurados no processador.";operationResult.setText(status,false);activityLabel.setText("DESFEITO",juce::dontSendNotification);undoButton.setEnabled(false);log(status);repaint();};
     suggestReverb.onClick=[this]{setCommandText("coloque muito reverb");};suggestDelay.onClick=[this]{setCommandText("delay vocal em 35%");};suggestGate.onClick=[this]{setCommandText("ative o gate em -55 dB");};suggestUnsupported.onClick=[this]{setCommandText("quero AutoTune pesado");};
-    updateNavigation();startTimerHz(12);
+    updateNavigation();setResizable(true,true);setResizeLimits(1160,740,1920,1080);setSize(1420,820);startTimerHz(12);
 }
 
 void SonivexAudioProcessorEditor::addControl(const char* id,const char* label)

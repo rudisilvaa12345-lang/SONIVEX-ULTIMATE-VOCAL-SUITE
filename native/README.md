@@ -1,17 +1,12 @@
 # SONIVEX — native VST3 development
 
-This is the native C++/JUCE implementation in the existing SONIVEX repository, not a web mockup and not a finished product.
+This is the existing native C++/JUCE implementation in the official SONIVEX repository, not a web mockup and not a finished product.
 
-## Interface work in this revision
+- Reference-led black/amber JUCE layout with nine navigation sections, custom rotary controls, six parameter switches, EQ response, meters and operator panel.
+- The original robot crop is decoded from Assets/Reference/sonivex-ui-reference.jpg, embedded with juce_add_binary_data, and rendered in the operator panel.
+- The operator uses deterministic local phrase matching against implemented parameters; preview/apply/undo changes APVTS values only. Unsupported requests are refused or marked unavailable.
+- Implemented processors include three-band split EQ, noise gate, compressor, input/output gain, saturation, soft clip, reverb and delay. APVTS persists the DAW project state.
+- The editor constructor now creates controls before the first resize callback. A Linux CMake/Ninja Release build produced an x86_64 Linux VST3, and 46 native smoke assertions passed, including editor rendering and the robot crop. This is not a Windows build or FL Studio compatibility claim.
+- Run native/scripts/build-windows.ps1 on Windows with Visual Studio 2022 C++ tools and CMake; it builds Release, runs smoke tests, verifies the VST3 module, and packages a ZIP.
 
-- Reference-led black/amber JUCE layout with SONIVEX header, module navigation, resizable panels, custom rotary controls, neon-style buttons/toggles, EQ response graph, meters and compact external-license status. No alternate login or license system is introduced.
-- The robot is cropped directly from the original image in Assets/Reference/sonivex-ui-reference.jpg and embedded through a JUCE binary-data target. The source screenshot is unchanged; artwork is decoded/cropped when the editor is constructed, never on the audio thread.
-- The operator has Portuguese command input, suggestions, bounded history, module context, truthful result state, parameter preview, explicit apply and undo. It changes only existing APVTS parameters. Unsupported requests are refused or clearly marked.
-- Existing controls remain attached: three-band EQ, gate, compressor, input/output gain, saturation, soft clip, reverb/room and delay/time/feedback. The processor engine was not replaced in this interface revision.
-- AutoPitch/AutoTune, generated Ad-libs, Harmonizer, melody/export and a real preset library have navigable pages with explicit unavailable states, not decorative controls or simulated results.
-
-Meter repaint is limited to its region at 12 Hz. Artwork and drawing are not called by processBlock.
-
-## Verification status
-
-The available environment has no CMake or native C/C++ compiler. This source has not been compiled, opened in FL Studio, or visually validated in a running plugin. See docs/STATUS-AND-VALIDATION.md. CMake pins JUCE 8.0.6 and embeds the existing reference image. Windows build and host checks remain required; review JUCE licensing before distribution.
+AutoTune/pitch correction, generated ad-libs, harmonies, melody/MIDI/WAV generation, advanced vocal effects, and a real preset library remain unavailable. The external license panel has no API contract in this source. See native/docs/STATUS-AND-VALIDATION.md for the full test matrix and remaining checks.

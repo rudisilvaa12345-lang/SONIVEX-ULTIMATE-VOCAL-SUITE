@@ -2,8 +2,6 @@
 
 Native Windows/FL Studio VST3 development in C++ with JUCE. This is the existing SONIVEX repository, separate from Virtual Studio.
 
-## Current status
+The JUCE source includes the reference-led editor, original embedded robot artwork, parameter-linked mixing controls, and implemented DSP. CMake/Ninja Release compilation and 46 native smoke assertions have been completed for Linux x86_64; that does not establish a Windows build, FL Studio load, audio quality, or production readiness.
 
-The repository contains a native audio-mixing source increment and a reference-led JUCE interface with module navigation, an operation panel and the robot crop embedded from native/Assets/Reference/. Implemented mixing controls remain connected to the processor. Unsupported modules are explicitly marked instead of shown as working.
-
-This source has not been compiled or opened in FL Studio. No Windows VST3 or installer is available. AutoTune, generated Ad-libs, Harmonizer, Melody Generator/MIDI/WAV, a full preset library and integration to the existing external license panel remain pending. See native/docs/STATUS-AND-VALIDATION.md before treating anything as ready for distribution.
+The Windows PowerShell build script is native/scripts/build-windows.ps1. A Windows GitHub Actions run and an FL Studio host test remain outstanding. AutoTune/pitch correction, generated Ad-libs, Harmonizer, melody/MIDI/WAV generation, a real preset library, and integration to the external license panel remain pending. See native/docs/STATUS-AND-VALIDATION.md before distribution.
