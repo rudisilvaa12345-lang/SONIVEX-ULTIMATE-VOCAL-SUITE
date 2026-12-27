@@ -1,12 +1,28 @@
-# SONIVEX — native VST3 development
+# SONIVEX — VST3 nativo JUCE
 
-This is the existing native C++/JUCE implementation in the official SONIVEX repository, not a web mockup and not a finished product.
+Implementação C++/JUCE existente do SONIVEX, preservada no repositório oficial. Não é um mockup e ainda não representa uma suíte vocal completa de produção.
 
-- Reference-led black/amber JUCE layout with nine navigation sections, custom rotary controls, six parameter switches, EQ response, meters and operator panel.
-- The original robot crop is decoded from Assets/Reference/sonivex-ui-reference.jpg, embedded with juce_add_binary_data, and rendered in the operator panel.
-- The operator uses deterministic local phrase matching against implemented parameters; preview/apply/undo changes APVTS values only. Unsupported requests are refused or marked unavailable.
-- Implemented processors include three-band split EQ, noise gate, compressor, input/output gain, saturation, soft clip, reverb and delay. APVTS persists the DAW project state.
-- The editor constructor now creates controls before the first resize callback. A Linux CMake/Ninja Release build produced an x86_64 Linux VST3, and 46 native smoke assertions passed, including editor rendering and the robot crop. This is not a Windows build or FL Studio compatibility claim.
-- Run native/scripts/build-windows.ps1 on Windows with Visual Studio 2022 C++ tools and CMake; it builds Release, runs smoke tests, verifies the VST3 module, and packages a ZIP.
+## Funcionalidades implementadas nesta revisão
 
-AutoTune/pitch correction, generated ad-libs, harmonies, melody/MIDI/WAV generation, advanced vocal effects, and a real preset library remain unavailable. The external license panel has no API contract in this source. See native/docs/STATUS-AND-VALIDATION.md for the full test matrix and remaining checks.
+- Interface SONIVEX escura/âmbar com nove seções, controles rotativos vinculados ao APVTS, medidores de pico reais, comandos locais com prévia/aplicar/desfazer e módulos indisponíveis identificados sem gráficos falsos.
+- EQ de três bandas com curva calculada a partir da resposta do mesmo split de 1ª ordem usado no DSP, considerando a taxa de amostragem ativa.
+- Ganho de entrada/saída, gate, compressor de banda completa, saturação, soft clip, reverb e delay preservados.
+- De-Esser dinâmico: detector passa-altas, envelope de ataque/relaxamento e atenuação da componente sibilante; frequência, limiar, intensidade e bypass são parâmetros host/APVTS.
+- Compressor multibanda de 3 vias sobre o split real de 250 Hz / 2,8 kHz, com envelope por banda, limiar e proporção compartilhados.
+- Doze programas VST para Vocal Limpa, Trap, Rap, Funk, Pop, R&B, Hip-Hop, Sertanejo, Gospel, Rock, Reggaeton e Afrobeat; selecionar/carregar modifica valores reais dos processadores disponíveis.
+- Salvar e restaurar uma configuração pessoal em arquivo XML dentro de `File::userApplicationDataDirectory/SONIVEX/Presets`, além do estado normal da sessão da DAW.
+- UTF-8 declarado para MSVC. Medidor de entrada lê antes do ganho; medidor de saída lê após o processamento. A queda de pico usa uma constante de tempo em segundos, independente do tamanho de bloco.
+
+O caminho de áudio não cria buffers ou alocações explícitas por amostra; os buffers de delay são preparados em `prepareToPlay`. Não foram medidos CPU, latência de plugins externos nem uso por sessões longas.
+
+## Compilar e verificar
+
+No Windows, use PowerShell com Visual Studio 2022 (x64), CMake e o workload Desktop C++. Execute `native/scripts/build-windows.ps1`; ele compila Release, executa os smoke tests e empacota o bundle VST3. A receita ainda precisa ser executada em Windows antes de afirmar compatibilidade Windows/FL Studio.
+
+No Linux, o CMake gera `SONIVEXPlugin_VST3` e `SONIVEXNativeTests`. O JUCE 8.0.6 está travado no `native/CMakeLists.txt` e é obtido por FetchContent, salvo quando se fornece uma árvore JUCE local.
+
+## Limitações explícitas
+
+AutoPitch/AutoTune e correção de F0, pitch shifting/formantes, visualização de notas, escala/tom musical, geração/gravação de ad-libs, harmonias, instrumentos/piano, Melodia IA, MIDI/WAV, limiter, exciter e os efeitos vocais avançados continuam não implementados. Não há serviço de IA nem contrato de integração para isso no repositório. Nenhum desses recursos aparece como ativo no DSP. O painel externo de licença continua sem conexão; não foi criado licenciamento local.
+
+Veja `docs/STATUS-AND-VALIDATION.md` para evidências e itens que ainda exigem Windows e uma DAW real.

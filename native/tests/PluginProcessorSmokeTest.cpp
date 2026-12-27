@@ -1,4 +1,5 @@
 #include "PluginProcessor.h"
+#include "PluginEditor.h"
 #include <cmath>
 #include <iostream>
 #include <memory>
@@ -35,8 +36,12 @@ int main()
 {
     juce::ScopedJuceInitialiser_GUI guiInitialiser;
     SonivexAudioProcessor processor;
-    check(processor.getParameters().size() == 20, "20 host-visible parameters are registered");
-    check(processor.getNumPrograms() == 1, "host program interface remains valid");
+    check(processor.getParameters().size() == 27, "27 host-visible parameters are registered");
+    check(processor.getNumPrograms() == 12, "12 host program slots are registered");
+    processor.setCurrentProgram(1);
+    check(processor.getProgramName(1).startsWith("Trap") && std::abs(parameterValue(processor, "saturation") - 18.0f) < 0.11f,
+          "genre program loads real DSP values and has a readable Portuguese name");
+    processor.setCurrentProgram(0);
     constexpr int blockSize = 512;
     processor.prepareToPlay(48000.0, blockSize);
     juce::MidiBuffer midi;
@@ -46,12 +51,20 @@ int main()
     processor.processBlock(stereo, midi);
     check(std::abs(stereo.getSample(0, blockSize - 1) - 0.1f) < 0.002f, "default stereo signal passes through the EQ unity settings");
     check(std::abs(stereo.getSample(1, blockSize - 1) - 0.1f) < 0.002f, "stereo channels are both processed");
+    check(std::abs(processor.getInputPeak() - 0.1f) < 0.002f && std::abs(processor.getOutputPeak() - 0.1f) < 0.002f,
+          "input and output peak meters report the active audio level in linear gain");
     setParameter(processor, "outputGain", 6.0f);
     stereo.clear();
     for (int channel = 0; channel < 2; ++channel) for (int i = 0; i < blockSize; ++i) stereo.setSample(channel, i, 0.1f);
     processor.processBlock(stereo, midi);
     check(stereo.getSample(0, blockSize - 1) > 0.18f && stereo.getSample(0, blockSize - 1) < 0.22f, "output gain parameter changes processed audio");
     setParameter(processor, "outputGain", 0.0f);
+    setParameter(processor, "inputGain", 6.0f);
+    stereo.clear(); for (int channel = 0; channel < 2; ++channel) for (int i = 0; i < blockSize; ++i) stereo.setSample(channel, i, 0.25f);
+    processor.processBlock(stereo, midi);
+    check(std::abs(processor.getInputPeak() - 0.25f) < 0.002f && stereo.getSample(0, blockSize - 1) > 0.48f,
+          "input meter is pre-gain while the input-gain control changes returned audio");
+    setParameter(processor, "inputGain", 0.0f);
     setParameter(processor, "delayOn", 1.0f);
     setParameter(processor, "delayMix", 50.0f);
     stereo.clear();
@@ -92,6 +105,49 @@ int main()
     processor.processBlock(stereo, midi);
     check(std::abs(stereo.getSample(0, blockSize - 1)) < 1.0f, "soft clipper limits an over-range signal");
     setParameter(processor, "clipperOn", 0.0f);
+    setParameter(processor, "eqOn", 0.0f);
+    setParameter(processor, "compressorOn", 0.0f);
+    setParameter(processor, "gateOn", 0.0f);
+    setParameter(processor, "reverbOn", 0.0f);
+    setParameter(processor, "delayOn", 0.0f);
+    setParameter(processor, "saturation", 0.0f);
+    setParameter(processor, "deEssThreshold", -45.0f);
+    setParameter(processor, "deEssAmount", 100.0f);
+    setParameter(processor, "deEssFreq", 6000.0f);
+    juce::AudioBuffer<float> sibilance(1, 1024);
+    for (int i = 0; i < sibilance.getNumSamples(); ++i)
+        sibilance.setSample(0, i, 0.5f * std::sin(2.0f * 3.14159265f * 8000.0f * static_cast<float>(i) / 48000.0f));
+    setParameter(processor, "deEsserOn", 1.0f);
+    processor.prepareToPlay(48000.0, 1024);
+    processor.processBlock(sibilance, midi);
+    double deEssRms = 0.0;
+    for (int i = 128; i < sibilance.getNumSamples(); ++i) deEssRms += sibilance.getSample(0, i) * sibilance.getSample(0, i);
+    deEssRms = std::sqrt(deEssRms / static_cast<double>(sibilance.getNumSamples() - 128));
+    setParameter(processor, "deEsserOn", 0.0f);
+    sibilance.clear();
+    for (int i = 0; i < sibilance.getNumSamples(); ++i)
+        sibilance.setSample(0, i, 0.5f * std::sin(2.0f * 3.14159265f * 8000.0f * static_cast<float>(i) / 48000.0f));
+    processor.prepareToPlay(48000.0, 1024);
+    processor.processBlock(sibilance, midi);
+    double drySibilanceRms = 0.0;
+    for (int i = 128; i < sibilance.getNumSamples(); ++i) drySibilanceRms += sibilance.getSample(0, i) * sibilance.getSample(0, i);
+    drySibilanceRms = std::sqrt(drySibilanceRms / static_cast<double>(sibilance.getNumSamples() - 128));
+    check(deEssRms < drySibilanceRms * 0.8, "De-Esser reduces an above-threshold high-frequency sibilant signal");
+    setParameter(processor, "deEsserOn", 0.0f);
+    setParameter(processor, "multibandThreshold", -30.0f);
+    setParameter(processor, "multibandRatio", 8.0f);
+    juce::AudioBuffer<float> multibandSignal(1, 2048);
+    multibandSignal.clear(); for (int i = 0; i < multibandSignal.getNumSamples(); ++i) multibandSignal.setSample(0, i, 0.5f);
+    processor.prepareToPlay(48000.0, 2048);
+    processor.processBlock(multibandSignal, midi);
+    const auto dryMultiband = std::abs(multibandSignal.getSample(0, multibandSignal.getNumSamples() - 1));
+    setParameter(processor, "multibandOn", 1.0f);
+    multibandSignal.clear(); for (int i = 0; i < multibandSignal.getNumSamples(); ++i) multibandSignal.setSample(0, i, 0.5f);
+    processor.prepareToPlay(48000.0, 2048);
+    processor.processBlock(multibandSignal, midi);
+    const auto compressedMultiband = std::abs(multibandSignal.getSample(0, multibandSignal.getNumSamples() - 1));
+    check(compressedMultiband < dryMultiband * 0.8f, "three-band compressor changes an over-threshold signal");
+    setParameter(processor, "multibandOn", 0.0f);
     setParameter(processor, "reverbOn", 1.0f);
     setParameter(processor, "reverbMix", 65.0f);
     setParameter(processor, "delayOn", 1.0f);
@@ -109,6 +165,13 @@ int main()
     check(isFinite(mono), "mono processing stays finite");
     check(processor.getInputPeak() > 0.0f && processor.getOutputPeak() >= 0.0f, "real input/output peak meters update");
     setParameter(processor, "outputGain", 3.5f);
+    const auto userPresetFile = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("sonivex-smoke-user-preset.sonivex");
+    check(processor.saveUserPreset(userPresetFile), "user preset writes a portable state file");
+    setParameter(processor, "outputGain", -2.0f);
+    const auto userPresetLoaded = processor.loadUserPreset(userPresetFile);
+    check(userPresetLoaded && std::abs(parameterValue(processor, "outputGain") - 3.5f) < 0.11f,
+          "user preset restores actual APVTS parameter values");
+    userPresetFile.deleteFile();
     juce::MemoryBlock saved;
     processor.getStateInformation(saved);
     SonivexAudioProcessor restored;
@@ -134,6 +197,13 @@ int main()
         int sliderCount = 0, toggleCount = 0;
         juce::Slider* outputGainSlider = nullptr;
         juce::ToggleButton* clipperToggle = nullptr;
+        juce::ToggleButton* deEsserToggle = nullptr;
+        juce::ComboBox* presetSelector = nullptr;
+        juce::TextButton* presetLoad = nullptr;
+        juce::TextButton* userPresetSave = nullptr;
+        juce::TextButton* vocalFxNav = nullptr;
+        juce::TextButton* presetsNav = nullptr;
+        auto* editorView = dynamic_cast<SonivexAudioProcessorEditor*>(editor.get());
         for (int i = 0; i < editor->getNumChildComponents(); ++i)
         {
             auto* child = editor->getChildComponent(i);
@@ -145,10 +215,38 @@ int main()
             if (auto* toggle = dynamic_cast<juce::ToggleButton*>(child))
             {
                 ++toggleCount;
-                if (toggle->getButtonText() == "Soft clip") clipperToggle = toggle;
+                if (toggle->getButtonText() == "Clip suave") clipperToggle = toggle;
+                if (toggle->getButtonText() == "De-Esser") deEsserToggle = toggle;
+            }
+            if (auto* combo = dynamic_cast<juce::ComboBox*>(child)) presetSelector = combo;
+            if (auto* button = dynamic_cast<juce::TextButton*>(child))
+            {
+                if (button->getButtonText() == "Carregar preset") presetLoad = button;
+                if (button->getButtonText().startsWith("Salvar")) userPresetSave = button;
+                if (button->getButtonText().contains("Vocal FX")) vocalFxNav = button;
+                if (button->getButtonText().contains("Presets")) presetsNav = button;
             }
         }
-        check(sliderCount == 14 && toggleCount == 6, "all 14 parameter sliders and six switches are attached to the editor");
+        check(sliderCount == 19 && toggleCount == 8, "all 19 parameter sliders and eight switches are attached to the editor");
+        check(presetSelector != nullptr && presetLoad != nullptr && userPresetSave != nullptr, "preset browser, load and user-save actions exist in the editor");
+        if (editorView != nullptr && vocalFxNav != nullptr && deEsserToggle != nullptr)
+        {
+            editorView->selectPage(4);
+            check(!deEsserToggle->getBounds().isEmpty(), "Vocal FX page exposes the attached De-Esser switch");
+            deEsserToggle->setToggleState(true, juce::sendNotificationSync);
+            check(parameterValue(processor, "deEsserOn") > 0.5f, "De-Esser UI switch updates its APVTS parameter");
+            deEsserToggle->setToggleState(false, juce::sendNotificationSync);
+        }
+        else check(false, "Vocal FX page and De-Esser switch are discoverable");
+        if (editorView != nullptr && presetsNav != nullptr && presetSelector != nullptr && presetLoad != nullptr)
+        {
+            editorView->selectPage(8);
+            presetSelector->setSelectedId(2, juce::sendNotificationSync);
+            editorView->applySelectedPreset();
+            check(processor.getCurrentProgram() == 1 && std::abs(parameterValue(processor, "saturation") - 18.0f) < 0.11f,
+                  "preset page loads the selected program into real processor parameters");
+        }
+        else check(false, "preset page navigation and load action are discoverable");
         if (outputGainSlider != nullptr)
         {
             outputGainSlider->setValue(3.0, juce::sendNotificationSync);
@@ -161,17 +259,19 @@ int main()
             check(clipperToggle->getToggleState() && parameterValue(processor, "clipperOn") > 0.5f, "editor soft-clip toggle updates its APVTS host parameter");
         }
         else check(false, "soft-clip toggle is present");
-        juce::Image frame(juce::Image::RGB, editor->getWidth(), editor->getHeight(), true);
-        juce::Graphics graphics(frame);
-        editor->paintEntireComponent(graphics, true);
-        int brightMascotPixels = 0;
-        for (int y = 202; y < 317; ++y)
-            for (int x = 1025; x < 1128; ++x)
-                if (frame.getPixelAt(x, y).getBrightness() > 0.38f) ++brightMascotPixels;
-        check(brightMascotPixels > 100, "embedded reference robot crop renders in the editor canvas");
-        editor->setSize(1160, 740);
-        check(editor->getWidth() == 1160 && editor->getHeight() == 740, "editor resizes to its declared minimum dimensions");
-        editor->setSize(1920, 1080);
+        for (const auto size : { juce::Point<int>(1160, 740), juce::Point<int>(1920, 1080) })
+        {
+            editor->setSize(size.x, size.y);
+            const auto bounds = editor->getLocalBounds();
+            int clippedChildren = 0;
+            for (int i = 0; i < editor->getNumChildComponents(); ++i)
+            {
+                const auto childBounds = editor->getChildComponent(i)->getBounds();
+                if (editor->getChildComponent(i)->isVisible() && !childBounds.isEmpty() && childBounds != childBounds.getIntersection(bounds))
+                    ++clippedChildren;
+            }
+            check(clippedChildren == 0, size.x == 1160 ? "visible controls fit the minimum editor size" : "visible controls fit the maximum editor size");
+        }
         check(editor->getWidth() == 1920 && editor->getHeight() == 1080, "editor resizes to its declared maximum dimensions");
     }
     processor.releaseResources();

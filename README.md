@@ -1,7 +1,7 @@
 # SONIVEX — Ultimate Vocal Suite
 
-Native Windows/FL Studio VST3 development in C++ with JUCE. This is the existing SONIVEX repository, separate from Virtual Studio.
+Projeto nativo C++/JUCE do SONIVEX para VST3. Esta revisão mantém a base original e implementa De-Esser dinâmico, compressor multibanda de três bandas, 12 programas com parâmetros DSP reais, snapshot pessoal em XML, curva de EQ coerente com os filtros e medidores de pico pré/pós-processamento.
 
-The JUCE source includes the reference-led editor, original embedded robot artwork, parameter-linked mixing controls, and implemented DSP. CMake/Ninja Release compilation and 46 native smoke assertions have been completed for Linux x86_64; that does not establish a Windows build, FL Studio load, audio quality, or production readiness.
+A compilação e o smoke test atuais foram executados em Linux x86-64: CTest 1/1 passou e o bundle VST3 ELF64 foi gerado. Isso **não** é um build Windows nem comprova funcionamento no FL Studio. AutoPitch/AutoTune, correção de pitch, geradores de voz/música e exportações MIDI/WAV ainda não estão implementados; a interface não os simula.
 
-The Windows PowerShell build script is native/scripts/build-windows.ps1. A Windows GitHub Actions run and an FL Studio host test remain outstanding. AutoTune/pitch correction, generated Ad-libs, Harmonizer, melody/MIDI/WAV generation, a real preset library, and integration to the external license panel remain pending. See native/docs/STATUS-AND-VALIDATION.md before distribution.
+Build Windows: `native/scripts/build-windows.ps1`, ainda não executado em Windows. Consulte `native/docs/STATUS-AND-VALIDATION.md` para SHA-256 do VST3 Linux, cobertura e limitações antes de distribuir.

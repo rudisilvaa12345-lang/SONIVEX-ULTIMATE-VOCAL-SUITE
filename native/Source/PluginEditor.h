@@ -19,6 +19,8 @@ public:
     ~SonivexAudioProcessorEditor() override = default;
     void paint(juce::Graphics&) override;
     void resized() override;
+    void selectPage(int page);
+    void applySelectedPreset();
 private:
     using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
     using ButtonAttachment = juce::AudioProcessorValueTreeState::ButtonAttachment;
@@ -28,12 +30,15 @@ private:
     struct Layout { juce::Rectangle<int> left, upper, lower, eq, dynamics, gain, effects, operatorPanel; };
     SonivexAudioProcessor& processor;
     std::vector<std::unique_ptr<Control>> controls;
-    std::array<std::unique_ptr<juce::ToggleButton>, 6> switches;
-    std::array<std::unique_ptr<ButtonAttachment>, 6> switchAttachments;
+    std::array<std::unique_ptr<juce::ToggleButton>, 8> switches;
+    std::array<std::unique_ptr<ButtonAttachment>, 8> switchAttachments;
     std::array<std::unique_ptr<juce::TextButton>, 9> navigation;
     juce::Image robotMascot;
     juce::TextEditor command, history, operationResult;
-    juce::Label moduleLabel, activityLabel;
+    juce::Label moduleLabel, activityLabel, presetDescription;
+    juce::ComboBox presetSelector;
+    juce::TextButton loadPresetButton{ "Carregar preset" }, restorePresetButton{ "Restaurar configuração" }, saveUserPresetButton{ "Salvar minha configuração" };
+    int displayedProgram = 0;
     juce::TextButton sendButton{ "Executar" }, applyButton{ "Aplicar prévia" }, undoButton{ "Desfazer" };
     juce::TextButton suggestReverb{ "Muito reverb" }, suggestDelay{ "Delay vocal 35%" }, suggestGate{ "Ativar gate" }, suggestUnsupported{ "AutoTune pesado" };
     std::vector<PendingChange> pending, lastApplied;
@@ -41,7 +46,6 @@ private:
     OperatorState operatorState = OperatorState::idle;
     int activePage = 2;
     void addControl(const char*, const char*);
-    void selectPage(int);
     void updateNavigation();
     void submitCommand();
     void setCommandText(const juce::String&);
@@ -56,6 +60,8 @@ private:
     void drawNavigation(juce::Graphics&);
     void drawMixPage(juce::Graphics&, const Layout&);
     void drawSpatialPage(juce::Graphics&, const Layout&, bool);
+    void drawVocalFxPage(juce::Graphics&, const Layout&);
+    void drawPresetsPage(juce::Graphics&, const Layout&);
     void drawUnavailablePage(juce::Graphics&, const Layout&);
     void drawEqResponse(juce::Graphics&, juce::Rectangle<int>) const;
     void drawControlLabels(juce::Graphics&) const;

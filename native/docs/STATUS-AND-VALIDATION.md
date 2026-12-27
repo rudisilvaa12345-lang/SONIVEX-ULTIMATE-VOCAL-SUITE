@@ -1,36 +1,41 @@
-# Status, blockers, and acceptance tests
+# Estado, validação e limitações
 
-## Verified source state (2026-12-26)
+## Revisão do código
 
-A headless JUCE test exposed a real editor crash: the constructor resized the window before creating its toggles, and resized() dereferenced null controls. Initial sizing now happens after all controls and navigation widgets exist. The editor then opened, painted offscreen, rendered the embedded robot crop, exposed all 14 sliders and six switches, propagated control changes to APVTS, and survived minimum and maximum size changes in the Linux test run.
+O trabalho foi feito sobre a revisão oficial `fb4bfa8847bb5d239fc281c7cbecdfc865719f71`, sem trocar o projeto JUCE. A UI continua com as nove seções existentes; as páginas que não têm DSP continuam marcadas como indisponíveis.
 
-CMake enables C and C++. The prior CXX-only project failed generation with CMAKE_C_COMPILE_OBJECT unset; declaring both languages fixed configuration and generated the JUCE/VST3 targets.
+Nesta revisão foram adicionados De-Esser, compressor multibanda de três bandas, 12 programas VST, snapshot XML de usuário e páginas operacionais de Vocal FX/Presets. A curva do EQ agora usa a transferência complexa dos filtros de 1ª ordem reais do processador, e a taxa de amostragem exibida é lida de uma cópia atômica atualizada em `prepareToPlay`.
 
-## Implemented DSP and limitations
+O medidor de entrada agora usa o sinal recebido antes do ganho de entrada. O medidor de saída continua lendo depois de efeitos e ganho de saída. Ambos mantêm o pico com liberação temporal de 250 ms, não com um fator fixo por bloco. A thread de áudio usa estados/buffers pré-alocados e nenhum arquivo/GUI é acessado pelo `processBlock`; isso foi revisado no código, não medido por um alocador instrumentado.
 
-- Smoke-tested: three-band split EQ, noise gate, compressor, saturation curve, soft clipper, delay, reverb, input/output gain, mono/stereo signal paths, and APVTS state save/restore.
-- Test coverage exercises 44.1, 48, 88.2 and 96 kHz and block sizes 1, 32, 128 and 1024; processed output is checked for finite values. This is not a formal CPU, allocator, denormal, audio-quality, or long-duration stress test.
-- State is stored in the DAW project through APVTS. There is no usable preset catalog: the program API returns one program while selection/name methods are placeholders. The Teto operator phrase is a generic parameter recipe, not an official artist preset or voice model.
-- Not implemented: pitch detection/correction, AutoTune/AutoPitch, Retune Speed, Humanize, Flex Tune, formant, de-esser, multiband compressor, limiter, exciter, stereo width, doubler, chorus, flanger, phaser, pitch shifter, vocal enhancer, generated/recorded ad-libs, melody/harmony/counter-melody/instrument generation, and MIDI/WAV export.
-- No licensing endpoint or API contract exists in this repository. The external license panel is not connected; no local keys, admin password, trial, or invented expiration behavior was added.
+O snapshot de usuário salva um XML UTF-8 válido, valida o elemento raiz ao carregar e restaura valores APVTS. Uma falha de serialização encontrada durante os testes (texto DTD solto tornava o XML inválido) foi corrigida usando `XmlElement::writeTo`.
 
-## Validation matrix
+## Matriz de validação executada
 
-| Check | Result | Evidence / limitation |
+| Verificação | Resultado | Evidência/limite |
 |---|---|---|
-| Existing UI backup | PASS | backup/pre-sonivex-ui-2026-12-26-1927 remains at the pre-UI commit. |
-| CMake configure | PASS (Linux) | CMake 3.31.6, GCC 15.2, JUCE 8.0.6; C and CXX both enabled. |
-| Release VST3 compile | PASS (Linux x86_64 only) | SONIVEX.vst3/Contents/x86_64-linux/SONIVEX.so, ELF 64-bit; not a Windows binary. |
-| Native smoke tests | PASS | ctest 1/1; 46 assertions including DSP, parameter state, UI creation/render, robot, attachments, resize and variable rates/buffers. |
-| Embedded reference artwork | PASS (build/render) | Original 1920×1070 JPEG compiled as JUCE binary data; 130×150 robot crop appears in offscreen editor render. |
-| Windows x64 build | NOT RUN | No Windows/Visual Studio host here. A Windows runner workflow still needs to be added and executed in GitHub Actions. |
-| FL Studio load, host automation, audio quality, CPU/long sessions | NOT RUN | Requires Windows and FL Studio; no DAW test is claimed. |
-| Preset library, AutoTune, advanced effects, license integration | NOT IMPLEMENTED / BLOCKED | Listed above; no simulated capability. |
+| Configuração CMake Release | PASS (Linux) | Geração CMake/Ninja em diretório de build novo; JUCE 8.0.6 foi fornecido como árvore-fonte local. |
+| Compilação do código alterado | PASS (Linux x86_64) | Compilação completa em diretório novo de `SONIVEXNativeTests` e `SONIVEXPlugin_VST3`. Warnings de depreciação do JUCE permanecem; não houve erro de compilação. |
+| Bundle VST3 Linux | PASS | `SONIVEX.vst3/Contents/x86_64-linux/SONIVEX.so`, ELF64 x86-64. SHA-256: `fbcad00f497b30cdaaeafaf2a7a3582594f68d5e2d49371652a8f265eaabffce`. Não é um binário Windows. |
+| CTest | PASS | 1/1 teste. |
+| Smoke test nativo | PASS | 57 asserções: áudio mono/estéreo, EQ, gate, compressor, saturação, clip, reverb/delay, De-Esser, multibanda, medidores, 27 parâmetros, 12 programas, gravação/restauração XML, APVTS, UI/attachments e bounds de controles em 1160×740 e 1920×1080. |
+| Tamanhos de bloco/taxas | PASS (limites do smoke test) | 44,1/48/88,2/96 kHz e blocos 1/32/128/1024 foram processados sem amostras não finitas. Não é teste formal de áudio, clipping, CPU ou estabilidade de horas. |
+| UTF-8 | Parcialmente verificado | Arquivos C++ são UTF-8 e `/utf-8` foi adicionado para MSVC; não foi possível compilar no MSVC nesta máquina. |
+| FL Studio/DAW real | NÃO EXECUTADO | Esta máquina não tem FL Studio, host VST3 de teste ou Windows. Não afirmamos compatibilidade de host ainda. |
+| Windows x64 VST3/ZIP | NÃO EXECUTADO/NÃO ENTREGUE | O ambiente atual é Linux; o artefato compilado é ELF x86-64. O script PowerShell não foi executado aqui. |
 
-## Windows build script
+O smoke test verifica os bounds dos controles visíveis em duas resoluções; não usa screenshot nem `paintEntireComponent`. Isso não substitui inspeção de janela interativa dentro de uma DAW.
 
-Run native/scripts/build-windows.ps1 in PowerShell from a Git checkout on Windows with CMake and the Visual Studio 2022 C++ workload. It configures x64, builds Release, runs the smoke tests, verifies the actual VST3 module, and packages native/build/SONIVEX-Windows-x64-VST3.zip. This recipe has not yet been run on Windows and is not evidence of a Windows artifact.
+## Módulos não implementados
 
-## Manual FL Studio acceptance
+- AutoPitch/AutoTune, F0, correção de escala/notas, retune/humanize/flex-tune e formantes.
+- Geração de ad-libs, Harmonizer/pitch shifting, Piano/instrumentos, melodias IA e exportação MIDI/WAV.
+- Exciter, limiter, de-esser avançado multibanda, estéreo/chorus/flanger/phaser/doubler e efeitos além do DSP listado acima.
+- Biblioteca distribuível de presets nomeados pelo usuário: há 12 programas embutidos e um snapshot de usuário por máquina, além do estado normal da sessão da DAW.
+- Benchmark de CPU, medição instrumental de alocações no thread de áudio, teste prolongado, teste de latência e teste de audição profissional.
 
-Install the extracted SONIVEX.vst3 bundle under %CommonProgramFiles%\VST3 (normally C:\Program Files\Common Files\VST3), rescan in FL Studio, insert SONIVEX on a vocal mixer channel, open and close the editor, exercise controls and host automation, save/reopen the project, and listen for clicks, clipping, imbalance, unexpected gain, and latency at common sample rates/buffers. No FL Studio test is claimed.
+Não foram simulados detecção, correção, visualização de afinação, vozes geradas ou integração de licença. A interface comunica esses limites.
+
+## Próxima validação necessária no Windows
+
+Execute `native/scripts/build-windows.ps1` em checkout do repositório com Visual Studio 2022 C++ x64 e CMake. Instale o bundle gerado em `%CommonProgramFiles%\VST3`, reescaneie em FL Studio, insira em um canal vocal, teste entrada/saída, automação host, abrir/fechar editor e salvar/reabrir o projeto. Verifique ruído, clipping, ganho, latência e CPU em diferentes taxas e buffers. Até esses passos serem executados, não distribuir como plugin Windows/FL Studio validado.
